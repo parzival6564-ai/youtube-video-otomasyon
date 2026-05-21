@@ -1,0 +1,30 @@
+# AI Video Production & Marketing Factory
+# Bağımlılıklar
+
+# --- LLM (Gemini API) ---
+google-generativeai>=0.8.0
+
+# --- TTS (Seslendirme) ---
+edge-tts>=6.1.0
+
+# --- Video / Görsel İşleme ---
+moviepy>=1.0.3
+Pillow>=10.0.0
+
+# --- Veritabanı ---
+aiosqlite>=0.19.0
+
+# --- Sosyal Medya API'leri ---
+google-api-python-client>=2.100.0    # YouTube Data API v3
+google-auth-oauthlib>=1.1.0          # YouTube OAuth
+tweepy>=4.14.0                        # Twitter (X) API
+
+# --- Otomasyon ---
+playwright>=1.40.0                    # Instagram / TikTok otomasyonu
+
+# --- Yardımcı ---
+python-dotenv>=1.0.0                  # .env dosyası desteği
+aiohttp>=3.9.0                        # Async HTTP istekleri
+
+# --- Web Panel ---
+flask>=3.0.0

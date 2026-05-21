@@ -1,0 +1,73 @@
+# Python artifacts
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Environment and sensitive keys
+.env
+.env.local
+.env.*
+**/config/client_secret.json
+**/storage/settings.json
+
+# OAuth tokens
+**/config/token.json
+**/config/*.pickle
+
+# Databases
+**/storage/*.db
+**/storage/*.db-journal
+
+# Task history (may contain sensitive paths)
+**/storage/cache/tasks.json
+
+# Media / generated assets
+**/storage/input_projects/
+**/storage/cache/
+**/storage/output_videos/
+**/*.mp4
+**/*.mp3
+**/*.wav
+**/*.srt
+**/*.jpg
+**/*.png
+**/*.jpeg
+**/*.webp
+
+# Except example files and panel assets
+!**/.env.example
+!**/config/client_secret.example.json
+!**/panel/**/*
+!**/test_*.py
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+*.code-workspace
+
+# Gemini / AI tools
+.gemini/
+
+# OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Logs
+*.log

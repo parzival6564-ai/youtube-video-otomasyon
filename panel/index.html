@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Video Factory — YouTube Otomasyon Paneli</title>
+    <meta name="description" content="YouTube Shorts otomatik video üretim ve yayınlama paneli">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/panel/style.css">
+</head>
+<body>
+
+<div class="app-layout">
+
+    <!-- ====== Mobil Arka Yüzey ====== -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+    <!-- ====== Kenar Çubuğu ====== -->
+    <aside class="sidebar" id="sidebar">
+        <!-- Logo -->
+        <div class="sidebar-logo">
+            <span class="logo-icon">🎬</span>
+            <span class="logo-text">AI Video Factory</span>
+        </div>
+
+        <!-- Navigasyon -->
+        <nav class="sidebar-nav">
+            <button class="nav-item active" id="nav-new" data-page="new">
+                <span class="nav-icon">🎬</span>
+                <span>Yeni Video</span>
+            </button>
+            <button class="nav-item" id="nav-batch" data-page="batch">
+                <span class="nav-icon">📦</span>
+                <span>Toplu Üretim</span>
+            </button>
+            <button class="nav-item" id="nav-projects" data-page="projects">
+                <span class="nav-icon">📁</span>
+                <span>Projelerim</span>
+            </button>
+            <button class="nav-item" id="nav-settings" data-page="settings">
+                <span class="nav-icon">⚙️</span>
+                <span>Ayarlar</span>
+            </button>
+        </nav>
+
+        <!-- Alt Bilgi -->
+        <div class="sidebar-footer">
+            <span class="version">v1.0</span>
+        </div>
+    </aside>
+
+    <!-- ====== Ana İçerik ====== -->
+    <main class="main-content">
+
+        <!-- Üst Başlık Çubuğu -->
+        <header class="main-header">
+            <div>
+                <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Menüyü aç">☰</button>
+            </div>
+            <div>
+                <h1 class="page-title" id="page-title">🎬 Yeni Video Oluştur</h1>
+                <p class="page-subtitle" id="page-subtitle">AI destekli otomatik video üretimi</p>
+            </div>
+            <div></div>
+        </header>
+
+        <!-- Ana Gövde -->
+        <div class="main-body">
+
+            <!-- ====== Sayfa: Yeni Video ====== -->
+            <section class="page-section active" id="page-new">
+                <div class="two-column">
+
+                    <!-- Sol Sütun: Form -->
+                    <div class="column-left">
+
+                        <!-- Proje Bilgileri Kartı -->
+                        <div class="card">
+                            <h2 class="card-title">
+                                <span class="card-icon">📝</span> Proje Bilgileri
+                            </h2>
+
+                            <!-- Proje Adı -->
+                            <div class="form-group">
+                                <label class="form-label" for="input-project-name">Proje Adı</label>
+                                <input
+                                    type="text"
+                                    class="form-input"
+                                    id="input-project-name"
+                                    placeholder="Projenize bir isim verin..."
+                                    autocomplete="off"
+                                >
+                            </div>
+
+                            <!-- Video Sayısı -->
+                            <div class="form-group">
+                                <label class="form-label" for="input-video-count">Video Sayısı</label>
+                                <select class="form-select" id="input-video-count">
+                                    <option value="1" selected>1 Video</option>
+                                    <option value="2">2 Video</option>
+                                    <option value="3">3 Video</option>
+                                </select>
+                            </div>
+
+                            <!-- Açıklama / Prompt -->
+                            <div class="form-group">
+                                <label class="form-label" for="input-description">Açıklama / Prompt</label>
+                                <textarea
+                                    class="form-textarea"
+                                    id="input-description"
+                                    placeholder="Projenizi detaylı açıklayın. AI bu açıklamadan video scripti üretecek..."
+                                ></textarea>
+                            </div>
+
+                            <!-- Özellikler -->
+                            <div class="form-group">
+                                <label class="form-label">Özellikler</label>
+                                <div class="features-input-wrapper">
+                                    <input
+                                        type="text"
+                                        class="form-input"
+                                        id="input-feature"
+                                        placeholder="Özellik ekle..."
+                                        autocomplete="off"
+                                    >
+                                    <button class="btn btn-secondary" id="btn-add-feature" type="button">Ekle</button>
+                                </div>
+                                <div class="feature-tags" id="feature-tags"></div>
+                            </div>
+
+                            <!-- Dil Seçimi -->
+                            <div class="form-group">
+                                <label class="form-label">Dil</label>
+                                <div class="language-toggle">
+                                    <span class="lang-label active-lang" id="lang-tr">TR</span>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="input-language">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                    <span class="lang-label" id="lang-en">EN</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Medya ve Tasarım Kartı -->
+                        <div class="card">
+                            <h2 class="card-title">
+                                <span class="card-icon">🎨</span> Medya &amp; Tasarım Ayarları
+                            </h2>
+
+                            <!-- Medya Kaynağı Seçimi -->
+                            <div class="form-group">
+                                <label class="form-label" for="input-media-source">Medya / Görsel Kaynağı</label>
+                                <select class="form-select" id="input-media-source">
+                                    <option value="uploaded" selected>Yüklenen Görsel/Video Klipleri</option>
+                                    <option value="ai">Yapay Zeka (AI) Görsel Üretimi</option>
+                                    <option value="pexels">Pexels Dikey Stok Videoları (Otomatik)</option>
+                                    <option value="slides">Düz Renk Demo Slaytları (Geçici)</option>
+                                </select>
+                            </div>
+
+                            <!-- Efekt Seçimi -->
+                            <div class="form-group">
+                                <label class="form-label" for="input-overlay-effect">Atmosfer / Eskitme Efekti</label>
+                                <select class="form-select" id="input-overlay-effect">
+                                    <option value="none" selected>Efekt Yok</option>
+                                    <option value="grain">Eskitme Film Greni (Film Grain)</option>
+                                    <option value="vhs">Analog VHS Bozulması (VHS Glitch)</option>
+                                    <option value="light_leak">Dinamik Renkli Işık Sızıntısı (Light Leak)</option>
+                                </select>
+                            </div>
+
+                            <!-- Alt Yazı Stil Ayarları -->
+                            <div class="form-group" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+                                <div>
+                                    <label class="form-label" for="input-font-size">Yazı Boyutu</label>
+                                    <input type="number" class="form-input" id="input-font-size" value="52" min="15" max="120">
+                                </div>
+                                <div>
+                                    <label class="form-label" for="input-font-color">Yazı Rengi</label>
+                                    <select class="form-select" id="input-font-color">
+                                        <option value="white" selected>Beyaz</option>
+                                        <option value="yellow">Sarı</option>
+                                        <option value="cyan">Mavi/Turkuaz</option>
+                                        <option value="lime">Açık Yeşil</option>
+                                        <option value="orange">Turuncu</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label" for="input-highlight-color">Vurgu Rengi</label>
+                                    <select class="form-select" id="input-highlight-color">
+                                        <option value="yellow" selected>Sarı</option>
+                                        <option value="orange">Turuncu</option>
+                                        <option value="red">Kırmızı</option>
+                                        <option value="cyan">Mavi/Turkuaz</option>
+                                        <option value="white">Beyaz</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Sürükle & Bırak Bölgesi -->
+                            <div class="form-group" id="media-upload-group">
+                                <label class="form-label">Medya Yükleme (Resim veya Video Klipleri)</label>
+                                <div class="drop-zone" id="drop-zone">
+                                    <div class="drop-zone-icon">📁</div>
+                                    <div class="drop-zone-text">Resimleri / videoları sürükle &amp; bırak</div>
+                                    <div class="drop-zone-hint">veya tıklayarak dosya seç (MP4, WebM, PNG, JPG, WebP vb.)</div>
+                                    <input
+                                        type="file"
+                                        id="file-input"
+                                        multiple
+                                        accept="image/*,video/*"
+                                    >
+                                </div>
+                                <!-- Görsel Önizleme Izgarası -->
+                                <div class="image-preview-grid" id="image-preview-grid"></div>
+                            </div>
+                        </div>
+
+                        <!-- Video Oluştur Butonu -->
+                        <button class="btn btn-primary btn-large" id="btn-generate" type="button">
+                            <span class="btn-text">🚀 Video Oluştur</span>
+                        </button>
+                    </div>
+
+                    <!-- Sağ Sütun: İlerleme & Önizleme -->
+                    <div class="column-right" id="single-generation-results-container">
+                        <!-- Dinamik görev kartları buraya gelecek -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ====== Sayfa: Toplu Video Üretimi ====== -->
+            <section class="page-section" id="page-batch">
+                <div class="two-column">
+                    <!-- Sol Sütun: Form -->
+                    <div class="column-left">
+                        <div class="card">
+                            <h2 class="card-title">
+                                <span class="card-icon">📦</span> Toplu Video Oluştur
+                            </h2>
+                            
+                            <!-- Ana Konu / Tema -->
+                            <div class="form-group">
+                                <label class="form-label" for="input-batch-topic">Ana Tema / Konu</label>
+                                <textarea
+                                    class="form-textarea"
+                                    id="input-batch-topic"
+                                    placeholder="Üretmek istediğiniz video serisinin ana temasını yazın (örn: 'Antik çağın gizemli uygarlıkları ve kayıp şehirler'). AI bu konuyu parçalara bölerek bağımsız videolar yapacaktır..."
+                                ></textarea>
+                            </div>
+                            
+                            <!-- Üretilecek Video Sayısı -->
+                            <div class="form-group">
+                                <label class="form-label" for="input-batch-count">Video Sayısı</label>
+                                <input
+                                    type="number"
+                                    class="form-input"
+                                    id="input-batch-count"
+                                    value="5"
+                                    min="1"
+                                    max="10"
+                                >
+                            </div>
+
+                            <!-- Dil Seçimi -->
+                            <div class="form-group">
+                                <label class="form-label">Dil</label>
+                                <div class="language-toggle">
+                                    <span class="lang-label active-lang" id="lang-batch-tr">TR</span>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="input-batch-language">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                    <span class="lang-label" id="lang-batch-en">EN</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tasarım Tercihleri Kartı -->
+                        <div class="card">
+                            <h2 class="card-title">
+                                <span class="card-icon">🎨</span> Ortak Tasarım Ayarları
+                            </h2>
+
+                            <!-- Medya Kaynağı Seçimi -->
+                            <div class="form-group">
+                                <label class="form-label" for="input-batch-media-source">Medya / Görsel Kaynağı</label>
+                                <select class="form-select" id="input-batch-media-source">
+                                    <option value="pexels" selected>Pexels Dikey Stok Videoları (Otomatik)</option>
+                                    <option value="uploaded">Yüklenen Görsel/Video Klipleri</option>
+                                    <option value="ai">Yapay Zeka (AI) Görsel Üretimi</option>
+                                    <option value="slides">Düz Renk Demo Slaytları (Geçici)</option>
+                                </select>
+                            </div>
+
+                            <!-- Efekt Seçimi -->
+                            <div class="form-group">
+                                <label class="form-label" for="input-batch-overlay-effect">Atmosfer / Eskitme Efekti</label>
+                                <select class="form-select" id="input-batch-overlay-effect">
+                                    <option value="none" selected>Efekt Yok</option>
+                                    <option value="grain">Eskitme Film Greni (Film Grain)</option>
+                                    <option value="vhs">Analog VHS Bozulması (VHS Glitch)</option>
+                                    <option value="light_leak">Dinamik Renkli Işık Sızıntısı (Light Leak)</option>
+                                </select>
+                            </div>
+
+                            <!-- Alt Yazı Stil Ayarları -->
+                            <div class="form-group" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+                                <div>
+                                    <label class="form-label" for="input-batch-font-size">Yazı Boyutu</label>
+                                    <input type="number" class="form-input" id="input-batch-font-size" value="52" min="15" max="120">
+                                </div>
+                                <div>
+                                    <label class="form-label" for="input-batch-font-color">Yazı Rengi</label>
+                                    <select class="form-select" id="input-batch-font-color">
+                                        <option value="white" selected>Beyaz</option>
+                                        <option value="yellow">Sarı</option>
+                                        <option value="cyan">Mavi/Turkuaz</option>
+                                        <option value="lime">Açık Yeşil</option>
+                                        <option value="orange">Turuncu</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label" for="input-batch-highlight-color">Vurgu Rengi</label>
+                                    <select class="form-select" id="input-batch-highlight-color">
+                                        <option value="yellow" selected>Sarı</option>
+                                        <option value="orange">Turuncu</option>
+                                        <option value="red">Kırmızı</option>
+                                        <option value="cyan">Mavi/Turkuaz</option>
+                                        <option value="white">Beyaz</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Sürükle & Bırak Bölgesi (Toplu) -->
+                            <div class="form-group hidden" id="batch-media-upload-group">
+                                <label class="form-label">Ortak Medya Yükleme (Resim veya Video Klipleri)</label>
+                                <div class="drop-zone" id="batch-drop-zone">
+                                    <div class="drop-zone-icon">📁</div>
+                                    <div class="drop-zone-text">Resimleri / videoları sürükle &amp; bırak</div>
+                                    <div class="drop-zone-hint">veya tıklayarak dosya seç (MP4, WebM, PNG, JPG, WebP vb.)</div>
+                                    <input
+                                        type="file"
+                                        id="batch-file-input"
+                                        multiple
+                                        accept="image/*,video/*"
+                                    >
+                                </div>
+                                <!-- Görsel Önizleme Izgarası -->
+                                <div class="image-preview-grid" id="batch-image-preview-grid"></div>
+                            </div>
+                        </div>
+
+                        <!-- Toplu Üretim Başlat Butonu -->
+                        <button class="btn btn-primary btn-large" id="btn-generate-batch" type="button">
+                            <span class="btn-text">🚀 Toplu Video Üretimini Başlat</span>
+                        </button>
+                    </div>
+
+                    <!-- Sağ Sütun: Görev Takip Paneli -->
+                    <div class="column-right">
+                        <div class="card">
+                            <h2 class="card-title">
+                                <span class="card-icon">⚡</span> Aktif Toplu Görevler
+                            </h2>
+                            <div id="batch-tasks-container" style="display: flex; flex-direction: column; gap: 16px; max-height: 500px; overflow-y: auto; padding-right: 4px;">
+                                <p class="progress-text" style="text-align: left; color: var(--text-muted);">Aktif çalışan toplu üretim görevi yok.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ====== Sayfa: Projelerim ====== -->
+            <section class="page-section" id="page-projects">
+
+                <div class="projects-grid" id="projects-grid">
+                    <!-- Proje kartları dinamik olarak eklenecek -->
+                </div>
+
+                <!-- Boş Durum -->
+                <div class="empty-state" id="projects-empty">
+                    <div class="empty-state-icon">📂</div>
+                    <h3 class="empty-state-title">Henüz proje yok</h3>
+                    <p class="empty-state-text">
+                        İlk videonuzu oluşturmak için "Yeni Video" sekmesine geçin ve hayal gücünüzü serbest bırakın!
+                    </p>
+                </div>
+            </section>
+
+            <!-- ====== Sayfa: Ayarlar ====== -->
+            <section class="page-section" id="page-settings">
+                <div class="settings-grid" style="grid-template-columns: 1fr; max-width: 600px; margin: 0 auto;">
+                    <div class="card">
+                        <h2 class="card-title">
+                            <span class="card-icon">⚙️</span> Sistem Yapılandırması
+                        </h2>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="setting-gemini-key">Gemini API Key</label>
+                            <input type="password" class="form-input" id="setting-gemini-key" placeholder="Gemini API Anahtarı...">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="setting-pexels-key">Pexels API Key</label>
+                            <input type="password" class="form-input" id="setting-pexels-key" placeholder="Pexels API Anahtarı (Stok Videolar İçin)...">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="setting-voice-tr">TTS Sesi (Türkçe)</label>
+                            <input type="text" class="form-input" id="setting-voice-tr" placeholder="örn: tr-TR-AhmetNeural">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="setting-voice-en">TTS Sesi (İngilizce)</label>
+                            <input type="text" class="form-input" id="setting-voice-en" placeholder="örn: en-US-GuyNeural">
+                        </div>
+                        
+                        <div class="form-group row-flex" style="display: flex; gap: 16px;">
+                            <div style="flex: 1;">
+                                <label class="form-label" for="setting-res">Çözünürlük</label>
+                                <input type="text" class="form-input" id="setting-res" placeholder="1080x1920">
+                            </div>
+                            <div style="flex: 1;">
+                                <label class="form-label" for="setting-val-fps">FPS</label>
+                                <input type="number" class="form-input" id="setting-val-fps" placeholder="30" min="10" max="60">
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-primary" id="btn-save-settings" style="margin-top: 20px; width: 100%;">
+                            💾 Ayarları Kaydet
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+</div>
+
+
+
+<!-- ====== Toast Bildirimleri ====== -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ====== Uygulama Script'i ====== -->
+<script src="/panel/app.js"></script>
+
+</body>
+</html>

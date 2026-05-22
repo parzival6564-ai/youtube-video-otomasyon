@@ -55,49 +55,64 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'mp4', 'webm',
 class PersistentDict(dict):
     def __init__(self, filepath, *args, **kwargs):
         self.filepath = Path(filepath)
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
         super().__init__(*args, **kwargs)
         self.load()
 
     def load(self):
-        if self.filepath.exists():
-            try:
-                with open(self.filepath, 'r', encoding='utf-8') as f:
-                    loaded = json.load(f)
-                    # Yarım kalan görevleri hata olarak işaretle (çünkü sunucu yeniden başlatıldı/kapatıldı)
-                    for tid, t in loaded.items():
-                        if t.get('status') not in ['done', 'error']:
-                            t['status'] = 'error'
-                            t['step'] = 'Görev yarım kaldı (Sunucu yeniden başlatıldı)'
-                            t['error'] = 'Sunucu yeniden başlatıldığı için işlem kesildi.'
-                    super().clear()
-                    # Load and convert nested dicts to ObservedDict
-                    for k, v in loaded.items():
-                        if isinstance(v, dict):
-                            super().__setitem__(k, ObservedDict(v, self))
-                        else:
-                            super().__setitem__(k, v)
-            except Exception as e:
-                print(f"[UYARI] Görev geçmişi yüklenemedi: {e}")
+        with self.lock:
+            if self.filepath.exists():
+                try:
+                    with open(self.filepath, 'r', encoding='utf-8') as f:
+                        loaded = json.load(f)
+                        # Yarım kalan görevleri hata olarak işaretle (çünkü sunucu yeniden başlatıldı/kapatıldı)
+                        for tid, t in loaded.items():
+                            if t.get('status') not in ['done', 'error']:
+                                t['status'] = 'error'
+                                t['step'] = 'Görev yarım kaldı (Sunucu yeniden başlatıldı)'
+                                t['error'] = 'Sunucu yeniden başlatıldığı için işlem kesildi.'
+                        super().clear()
+                        # Load and convert nested dicts to ObservedDict
+                        for k, v in loaded.items():
+                            if isinstance(v, dict):
+                                super().__setitem__(k, ObservedDict(v, self))
+                            else:
+                                super().__setitem__(k, v)
+                except Exception as e:
+                    print(f"[UYARI] Görev geçmişi yüklenemedi: {e}")
 
     def save(self):
-        try:
-            with self.lock:
+        with self.lock:
+            try:
                 self.filepath.parent.mkdir(parents=True, exist_ok=True)
                 with open(self.filepath, 'w', encoding='utf-8') as f:
                     json.dump(dict(self), f, ensure_ascii=False, indent=2)
-        except Exception as e:
-            print(f"[UYARI] Görevler kaydedilemedi: {e}")
+            except Exception as e:
+                print(f"[UYARI] Görevler kaydedilemedi: {e}")
 
     def __setitem__(self, key, value):
-        if isinstance(value, dict) and not isinstance(value, ObservedDict):
-            value = ObservedDict(value, self)
-        super().__setitem__(key, value)
-        self.save()
+        with self.lock:
+            if isinstance(value, dict) and not isinstance(value, ObservedDict):
+                value = ObservedDict(value, self)
+            super().__setitem__(key, value)
+            self.save()
 
     def update(self, *args, **kwargs):
-        super().update(*args, **kwargs)
-        self.save()
+        with self.lock:
+            super().update(*args, **kwargs)
+            self.save()
+
+    def __getitem__(self, key):
+        with self.lock:
+            return super().__getitem__(key)
+
+    def get(self, key, default=None):
+        with self.lock:
+            return super().get(key, default)
+
+    def __contains__(self, key):
+        with self.lock:
+            return super().__contains__(key)
 
 class ObservedDict(dict):
     def __init__(self, data, parent):
@@ -108,12 +123,32 @@ class ObservedDict(dict):
         super().__init__(data)
 
     def __setitem__(self, key, value):
-        if isinstance(value, dict) and not isinstance(value, ObservedDict):
-            value = ObservedDict(value, self.parent)
-        super().__setitem__(key, value)
-        self.parent.save()
+        with self.parent.lock:
+            if isinstance(value, dict) and not isinstance(value, ObservedDict):
+                value = ObservedDict(value, self.parent)
+            super().__setitem__(key, value)
+            self.parent.save()
 
 tasks = PersistentDict(Path(CACHE_DIR) / "tasks.json")
+
+
+def clear_old_cache(max_age_days=3):
+    import time
+    now = time.time()
+    count = 0
+    if Path(CACHE_DIR).exists():
+        for f in Path(CACHE_DIR).rglob("*"):
+            if f.is_file():
+                if f.name == "tasks.json":
+                    continue
+                try:
+                    if os.stat(f).st_mtime < now - (max_age_days * 86400):
+                        os.remove(f)
+                        count += 1
+                except Exception as e:
+                    pass
+    if count > 0:
+        print(f"[TEMİZLİK] {count} adet eski önbellek dosyası temizlendi.")
 
 
 def allowed_file(filename):
@@ -276,6 +311,10 @@ def run_pipeline(task_id, project_name, description, features, language, image_f
         tasks[task_id]['progress'] = 20
         tasks[task_id]['step'] = 'Hashtagler üretiliyor...'
         hashtags = brain.generate_hashtags(project_name, description, platform='youtube')
+
+        # Twitter thread üretimi
+        tasks[task_id]['step'] = 'Twitter thread üretiliyor...'
+        tweets = brain.generate_twitter_thread(project_name, description, features)
 
         # ── Adım 2: Seslendirme üretimi (ilerleme %25-50) ──────────────────
         tasks[task_id]['status'] = 'generating_audio'
@@ -502,6 +541,7 @@ def run_pipeline(task_id, project_name, description, features, language, image_f
         db = ContentDatabase()
         script_data = json.dumps({
             'script': script,
+            'tweets': tweets,
             'hashtags': hashtags,
         }, ensure_ascii=False)
 
@@ -629,8 +669,21 @@ def get_projects():
     title, hashtags, full_script gibi alanlar eklenir.
     """
     try:
+        page = request.args.get('page', type=int)
+        limit = request.args.get('limit', type=int)
+        
         db = ContentDatabase()
-        all_content = db.get_all_content()
+        total_projects = db.get_content_count()
+        
+        if page is not None or limit is not None:
+            if page is None:
+                page = 1
+            if limit is None:
+                limit = 10
+            offset = (page - 1) * limit
+            all_content = db.get_all_content(limit=limit, offset=offset)
+        else:
+            all_content = db.get_all_content()
 
         # Her kayıt için script_data'yı ayrıştır ve zenginleştir
         enriched = []
@@ -656,7 +709,12 @@ def get_projects():
 
             enriched.append(record)
 
-        return jsonify({'projects': enriched})
+        return jsonify({
+            'projects': enriched,
+            'total': total_projects,
+            'page': page or 1,
+            'limit': limit or total_projects
+        })
 
     except Exception as e:
         print(f"[HATA] Proje listeleme hatasi: {str(e)}")
@@ -761,15 +819,17 @@ def preview_file(filename):
     Önce OUTPUT_DIR'da arar, bulamazsa CACHE_DIR'a bakar.
     Video önizleme ve ses dosyaları için kullanılır.
     """
+    as_attachment = request.args.get('download', 'false').lower() == 'true'
+
     # Önce OUTPUT_DIR'da ara
     output_path = Path(OUTPUT_DIR) / filename
     if output_path.exists() and output_path.is_file():
-        return send_file(str(output_path))
+        return send_file(str(output_path), as_attachment=as_attachment)
 
     # Bulunamazsa CACHE_DIR'da ara
     cache_path = Path(CACHE_DIR) / filename
     if cache_path.exists() and cache_path.is_file():
-        return send_file(str(cache_path))
+        return send_file(str(cache_path), as_attachment=as_attachment)
 
     return jsonify({'error': 'Dosya bulunamadı.'}), 404
 
@@ -894,16 +954,42 @@ def get_batch_status():
     return jsonify(results)
 
 
+def mask_key(key):
+    if not key: return ""
+    if len(key) <= 8: return "****"
+    return f"{key[:6]}...{key[-4:]}"
+
+
 # ─── 10) Ayarları Getir ──────────────────────────────────────────────────────
 @app.route('/api/settings', methods=['GET'])
 def get_api_settings():
-    return jsonify(get_settings())
+    settings = get_settings()
+    settings["gemini_api_key"] = mask_key(settings.get("gemini_api_key"))
+    settings["pexels_api_key"] = mask_key(settings.get("pexels_api_key"))
+    settings["GEMINI_API_KEY"] = settings["gemini_api_key"]
+    settings["PEXELS_API_KEY"] = settings["pexels_api_key"]
+    return jsonify(settings)
 
 
 # ─── 11) Ayarları Kaydet ─────────────────────────────────────────────────────
 @app.route('/api/settings/save', methods=['POST'])
 def save_api_settings():
     data = request.get_json() or {}
+    
+    def is_masked(val):
+        if not val:
+            return False
+        return val == "****" or "..." in val
+
+    for key in ["gemini_api_key", "GEMINI_API_KEY"]:
+        if key in data:
+            if is_masked(data[key]):
+                del data[key]
+    for key in ["pexels_api_key", "PEXELS_API_KEY"]:
+        if key in data:
+            if is_masked(data[key]):
+                del data[key]
+
     success = save_settings(data)
     if success:
         return jsonify({'success': True})
@@ -923,6 +1009,12 @@ if __name__ == '__main__':
     Path(OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
     Path(CACHE_DIR).mkdir(parents=True, exist_ok=True)
 
+    # Eski cache dosyalarını temizle (3 günden eski)
+    try:
+        clear_old_cache(max_age_days=3)
+    except Exception as e:
+        print(f"[TEMİZLİK] Hata: {e}")
+
     print("=" * 60)
     print("[*] YouTube Otomasyon Web Paneli Baslatiliyor...")
     print(f"[DIR] Giris dizini   : {INPUT_DIR}")
@@ -934,4 +1026,4 @@ if __name__ == '__main__':
     print("=" * 60)
 
     # Flask uygulamasini baslat
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='127.0.0.1', port=5000, debug=True)

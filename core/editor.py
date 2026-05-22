@@ -291,11 +291,21 @@ class VideoEditor:
             max_width = self.width - 80
 
         # Font yukle (sistem fontu veya fallback)
+        import platform
+        font_path = "arial.ttf"
         try:
-            font = ImageFont.truetype("arial.ttf", font_size)
+            font = ImageFont.truetype(font_path, font_size)
         except (OSError, IOError):
+            sys_plat = platform.system()
+            if sys_plat == "Windows":
+                font_path = "C:/Windows/Fonts/arial.ttf"
+            elif sys_plat == "Darwin":  # macOS
+                font_path = "/Library/Fonts/Arial.ttf"
+            else:  # Linux
+                font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+            
             try:
-                font = ImageFont.truetype("C:/Windows/Fonts/arial.ttf", font_size)
+                font = ImageFont.truetype(font_path, font_size)
             except (OSError, IOError):
                 font = ImageFont.load_default()
 

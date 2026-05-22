@@ -15,17 +15,24 @@ from dotenv import load_dotenv
 load_dotenv()
 
 def sanitize_filename(name: str) -> str:
-    """Windows dosya ve dizin adlarında yasaklı karakterleri temizler."""
+    """Windows dosya ve dizin adlarında yasaklı karakterleri ve FFmpeg/MoviePy sorunlu karakterlerini temizler."""
     if not name:
         return "project"
-    # Windows'ta geçersiz olanları temizle: \ / : * ? " < > | ve kontrol karakterleri
-    cleaned = re.sub(r'[\x00-\x1f\\/*?:"<>|]', '', name)
-    # Boşlukları alt tire ile değiştir
-    cleaned = re.sub(r'\s+', '_', cleaned)
+    
+    # 1. Alfanumerik (kelime karakterleri), tire ve nokta dışındaki tüm özel karakterleri alt tire yap.
+    # Bu; Windows geçersiz karakterlerini (\ / : * ? " < > |) ve FFmpeg sorun çıkaranları (', (, ), ,, vb.) temizler.
+    cleaned = re.sub(r'[^\w\-\.]', '_', name)
+    
     # Birden fazla alt tireyi tek alt tireye indir
     cleaned = re.sub(r'_+', '_', cleaned)
+    
     # Nokta ve boşlukları baş ve sondan sil (Windows klasör adları için kritik)
     cleaned = cleaned.strip('. _')
+    
+    # 2. Windows MAX_PATH (260) aşımını engellemek için dosya adını sınırla (örn: max 50 karakter)
+    if len(cleaned) > 50:
+        cleaned = cleaned[:50].strip('. _')
+        
     if not cleaned:
         cleaned = "project"
     return cleaned

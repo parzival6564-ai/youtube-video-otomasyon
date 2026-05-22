@@ -15,6 +15,8 @@ let singleInterval = null;             // Tekli görev yoklama zamanlayıcısı
 let activeBatchTasks = [];             // Aktif toplu render görevleri: { task_id, project_name, status, progress, step, result, error }
 let batchInterval = null;              // Toplu görev yoklama zamanlayıcısı
 let batchUploadedFiles = [];           // Toplu yüklenen dosya nesneleri
+let currentProjectsPage = 1;           // Sayfa numarası
+const projectsPerPage = 6;             // Sayfa başına proje sayısı
 
 // ====== Sayfa Başlık Eşlemeleri ======
 const PAGE_CONFIG = {
@@ -53,6 +55,7 @@ function init() {
     setupSettings();
     setupBatchPage();
     setupMediaSourceChange();
+    setupProjectsPagination();
     loadProjects();
 }
 
@@ -100,6 +103,7 @@ function navigateTo(page) {
 
     // Projeler sayfasına gidildiğinde yenile
     if (page === 'projects') {
+        currentProjectsPage = 1;
         loadProjects();
     }
 
@@ -986,6 +990,10 @@ function renderActiveBatchTasks() {
 async function loadProjects() {
     const grid = document.getElementById('projects-grid');
     const emptyState = document.getElementById('projects-empty');
+    const paginationContainer = document.getElementById('projects-pagination');
+    const pageInfo = document.getElementById('page-info');
+    const btnPrev = document.getElementById('btn-prev-page');
+    const btnNext = document.getElementById('btn-next-page');
 
     grid.innerHTML = `
         <div class="loading-state" style="grid-column: 1 / -1;">
@@ -994,9 +1002,10 @@ async function loadProjects() {
         </div>
     `;
     emptyState.classList.add('hidden');
+    if (paginationContainer) paginationContainer.style.display = 'none';
 
     try {
-        const response = await fetch('/api/projects');
+        const response = await fetch(`/api/projects?page=${currentProjectsPage}&limit=${projectsPerPage}`);
 
         if (!response.ok) {
             throw new Error('Projeler yüklenemedi.');
@@ -1004,10 +1013,19 @@ async function loadProjects() {
 
         const data = await response.json();
         const projects = data.projects || [];
+        const total = data.total || 0;
+        const limit = data.limit || projectsPerPage;
+        const totalPages = Math.ceil(total / limit) || 1;
 
         if (projects.length === 0) {
+            if (currentProjectsPage > 1) {
+                currentProjectsPage--;
+                loadProjects();
+                return;
+            }
             grid.innerHTML = '';
             emptyState.classList.remove('hidden');
+            if (paginationContainer) paginationContainer.style.display = 'none';
             return;
         }
 
@@ -1018,9 +1036,44 @@ async function loadProjects() {
             grid.appendChild(createProjectCard(project));
         });
 
+        // Sayfalama kontrollerini guncelle
+        if (paginationContainer && pageInfo && btnPrev && btnNext) {
+            if (total > limit) {
+                paginationContainer.style.display = 'flex';
+                pageInfo.textContent = `Sayfa ${currentProjectsPage} / ${totalPages}`;
+                btnPrev.disabled = currentProjectsPage === 1;
+                btnNext.disabled = currentProjectsPage === totalPages;
+            } else {
+                paginationContainer.style.display = 'none';
+            }
+        }
+
     } catch (error) {
         grid.innerHTML = '';
         emptyState.classList.remove('hidden');
+        if (paginationContainer) paginationContainer.style.display = 'none';
+    }
+}
+
+/**
+ * Sayfalama butonlarını dinle
+ */
+function setupProjectsPagination() {
+    const btnPrev = document.getElementById('btn-prev-page');
+    const btnNext = document.getElementById('btn-next-page');
+
+    if (btnPrev && btnNext) {
+        btnPrev.addEventListener('click', () => {
+            if (currentProjectsPage > 1) {
+                currentProjectsPage--;
+                loadProjects();
+            }
+        });
+
+        btnNext.addEventListener('click', () => {
+            currentProjectsPage++;
+            loadProjects();
+        });
     }
 }
 
@@ -1094,7 +1147,7 @@ function handleProjectAction(btn, project, scriptData) {
             break;
 
         case 'download':
-            window.open(`/api/preview/${encodeURIComponent(btn.dataset.filename)}`, '_blank');
+            window.location.href = `/api/preview/${encodeURIComponent(btn.dataset.filename)}?download=true`;
             break;
 
         case 'delete':

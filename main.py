@@ -164,7 +164,7 @@ def run_full_pipeline():
 
     print(f"  Ses uretiliyor ({language.upper()})...")
     voice_result = voice.generate_audio(
-        text=full_script,
+        text=script.get("full_script", ""),
         output_path=audio_path,
         split_to_words=True,
         max_words_per_segment=5,

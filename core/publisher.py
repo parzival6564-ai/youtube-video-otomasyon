@@ -150,14 +150,28 @@ class ContentDatabase:
             """).fetchall()
             return [dict(row) for row in rows]
 
-    def get_all_content(self) -> list[dict]:
+    def get_all_content(self, limit: int | None = None, offset: int | None = None) -> list[dict]:
         """Tum icerikleri listeler."""
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
-            rows = conn.execute(
-                "SELECT * FROM contents ORDER BY created_at DESC"
-            ).fetchall()
+            query = "SELECT * FROM contents ORDER BY created_at DESC"
+            params = []
+            if limit is not None:
+                query += " LIMIT ?"
+                params.append(limit)
+                if offset is not None:
+                    query += " OFFSET ?"
+                    params.append(offset)
+            rows = conn.execute(query, params).fetchall()
             return [dict(row) for row in rows]
+
+    def get_content_count(self) -> int:
+        """Toplam icerik sayisini doner."""
+        with sqlite3.connect(self.db_path) as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT COUNT(*) FROM contents")
+            row = cursor.fetchone()
+            return row[0] if row else 0
 
     def delete_content(self, content_id: int) -> bool:
         """Belirtilen icerigi veritabanindan siler."""
@@ -229,13 +243,40 @@ class Publisher:
         try:
             from googleapiclient.discovery import build
             from google_auth_oauthlib.flow import InstalledAppFlow
+            from google.oauth2.credentials import Credentials
+            from google.auth.transport.requests import Request
 
             SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+            token_path = Path(DB_PATH).parent / "youtube_token.json"
+            credentials = None
 
-            flow = InstalledAppFlow.from_client_secrets_file(
-                YOUTUBE_CLIENT_SECRET_PATH, SCOPES
-            )
-            credentials = flow.run_local_server(port=0)
+            if token_path.exists():
+                try:
+                    credentials = Credentials.from_authorized_user_file(str(token_path), SCOPES)
+                except Exception as token_err:
+                    print(f"[PUBLISHER] Token file load error: {token_err}")
+
+            if not credentials or not credentials.valid:
+                if credentials and credentials.expired and credentials.refresh_token:
+                    try:
+                        credentials.refresh(Request())
+                    except Exception as refresh_err:
+                        print(f"[PUBLISHER] Token refresh error: {refresh_err}")
+                        credentials = None
+                
+                if not credentials or not credentials.valid:
+                    flow = InstalledAppFlow.from_client_secrets_file(
+                        YOUTUBE_CLIENT_SECRET_PATH, SCOPES
+                    )
+                    credentials = flow.run_local_server(port=0, open_browser=False)
+                
+                # Token kaydet
+                try:
+                    with open(token_path, "w") as token_file:
+                        token_file.write(credentials.to_json())
+                except Exception as save_err:
+                    print(f"[PUBLISHER] Token save error: {save_err}")
+
             youtube = build("youtube", "v3", credentials=credentials)
 
             body = {
@@ -428,11 +469,19 @@ class Publisher:
             for platform in platforms:
                 if platform == "youtube" and content.get("video_path"):
                     script_data = json.loads(content.get("script_data", "{}"))
+                    inner_script = script_data.get("script", {})
+                    raw_tags = script_data.get("hashtags", [])
+                    
+                    if isinstance(raw_tags, dict):
+                        youtube_tags = raw_tags.get("youtube", [])
+                    else:
+                        youtube_tags = raw_tags
+                        
                     result = self.upload_youtube_shorts(
                         video_path=content["video_path"],
-                        title=script_data.get("title", content["project_name"]),
-                        description=script_data.get("full_script", ""),
-                        tags=script_data.get("hashtags", []),
+                        title=inner_script.get("title", content["project_name"]),
+                        description=inner_script.get("full_script", ""),
+                        tags=youtube_tags,
                         content_id=content["id"],
                     )
                     content_result["platforms"]["youtube"] = result

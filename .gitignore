@@ -71,3 +71,9 @@ env/
 
 # Logs
 *.log
+
+# Project error and solution report
+Proje_Hata_ve_Cozum_Raporu.md
+
+# Backups
+*.backup
